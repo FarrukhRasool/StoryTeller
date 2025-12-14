@@ -39,6 +39,11 @@ extension ApiRequest {
         return try await withCheckedThrowingContinuation { continuation in
             var headers = self.headers
             headers.add(name: "x-api-key", value: ApiConfig.apiKey)
+            
+            let token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NTEwNjA5MDIsImlzcyI6IkFQSUplMjZaamg4YUFYRCIsIm5iZiI6MTc1MDk3NDUwMiwic3ViIjoiY2xpZW50IiwidmlkZW8iOnsiY2FuUHVibGlzaCI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuVXBkYXRlT3duTWV0YWRhdGEiOmZhbHNlLCJyb29tIjoiNDZjNGU2OTEtNTJkNy0xMWYwLWFlMTEtNDJlYjBiYjQ1Y2RiIiwicm9vbUpvaW4iOnRydWV9fQ.Hhm32ZgCCsAU6nuBF1hAxzvHMfBy1ePbTaSZH-jD4gQ"
+            
+            headers.add(name: "Authorization", value: "Bearer \(token)")
+            
             AF.request(requestUrl,
                        method: method,
                        parameters: parameters,
@@ -63,6 +68,8 @@ extension ApiRequest {
             }
         }
     }
+    
+    
 }
 
 protocol RequestParamsProtocol: Codable {

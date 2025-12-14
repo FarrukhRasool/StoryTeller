@@ -11,24 +11,38 @@ import SwiftUI
 struct InteractiveAvatarDemoApp: App {
     
     @StateObject private var router = Router()
-    @StateObject private var avatarStorage = AvatarStorage()
-
+    @State var showAvatar = false
+    
     var body: some Scene {
         WindowGroup {
             NavigationStack(path: $router.path) {
                 Group {
-                    InteractiveAvatarListView()
-                }
-                .navigationDestination(for: Router.Destination.self) { destination in
-                    switch destination {
-                    case .avatar(let preview):
-                        InteractiveAvatarView(preview: preview)
+                    CustomButton1(text: "Start") {
+                        showAvatar = true
                     }
+                    .frame(width: 160, height: 40)
+                }
+                .sheet(isPresented: $showAvatar) {
+                    let avatar = self.avatarModel()
+                    InteractiveAvatarView(
+                        preview: avatar
+                    )
                 }
             }
-            .environmentObject(router)
-            .environmentObject(avatarStorage)
         }
+    }
+    
+    func avatarModel() -> InteractiveAvatarPreview {
+        
+        return InteractiveAvatarPreview(quality: "high", avatarId: "Santa_Fireplace_Front_public",
+                                               previewImg: "https://files2.heygen.ai/avatar/v3/3b4e464bf15f4194b082be0e631354c6_46860/preview_target.webp",
+                                               needRemoveBackground: false,
+                                               knowledgeBaseId: "",
+                                               shareCode: "",
+                                               username: "",
+                                               voiceId: "83f8d11946b24588857a491e1841c667",
+                                               source: "app",
+                                               avatarName: "Santa")
     }
 }
 
@@ -138,3 +152,4 @@ class AvatarStorage: ObservableObject {
         saveAvatars(avatars)
     }
 }
+

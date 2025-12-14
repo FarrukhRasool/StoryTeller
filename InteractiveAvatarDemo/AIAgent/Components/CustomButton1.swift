@@ -1,5 +1,5 @@
 //
-//  CustomButton.swift
+//  CustomButton1.swift
 //  InteractiveAvatarDemo
 //
 //  Created by Hwan Moon Lee on 3/25/25.
@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct CustomButton: View {
+struct CustomButton1: View {
     let text: String
     let action: () -> Void
     

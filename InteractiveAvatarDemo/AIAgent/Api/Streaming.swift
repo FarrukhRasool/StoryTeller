@@ -1,0 +1,355 @@
+//
+//  Streaming.swift
+//  InteractiveAvatarDemo
+//
+//  Created by Hwan Moon Lee on 3/18/25.
+//
+
+import Foundation
+import Alamofire
+
+struct Streaming {
+    struct Session: Codable {
+        let sessionId: String
+        let sdp: String?
+        let accessToken: String
+        let url: String
+        let isPaid: Bool
+        let sessionDurationLimit: Int
+        let realtimeEndpoint: String
+    }
+    
+    struct SessionParam: RequestParamsProtocol {
+        struct Voice: RequestParamsProtocol {
+            var voiceId: String?
+        }
+        
+        let avatarName: String
+        let shareCode: String?
+        let knowledgeBaseId: String
+        var voice: Voice?
+        var version: String = "v2"
+        var waitList: Bool = false
+        var videoEncoding: String = "H264"
+        var quality: String = "high"
+        var source: String = "share"
+        var language: String = "en"
+        var iaIsLivekitTransport: Bool = true
+    }
+    
+    struct StreamingToken: Codable {
+        let token: String
+    }
+}
+
+struct ApiGenericDataResponse<T: Codable>: Codable {
+    let data: T?
+}
+
+struct ApiDataResponse<T: Codable>: Codable {
+    let code: Int
+    let data: T?
+    let msg: String?
+    let message: String?
+}
+
+struct ApiResponse: Codable {
+    let code: Int
+    let msg: String?
+    let message: String?
+}
+
+//struct GenerateApiResponse: Codable {
+//    let response: String
+//}
+
+struct GenerateApiResponse: Codable {
+    let response: String
+    let documents: [Document]
+     
+    init(response: String, documents: [Document]) {
+        self.response = response
+        self.documents = documents
+    }
+    
+    struct Document: Codable {
+        let name, mainPrice: String
+        let status: String
+        let id: String
+        let createdAt: String
+
+        enum CodingKeys: String, CodingKey {
+            case name
+            case mainPrice = "main_price"
+            case status, id
+            case createdAt = "created_at"
+        }
+    }
+}
+
+struct StoryCreateResponse: Codable {
+    let status: String
+    let conversationId: Int
+    let title: String
+    let story: String
+    let model: String
+//    let response: String
+    // CodingKeys map Swift camelCase to server snake_case
+    private enum CodingKeys: String, CodingKey {
+        case status
+        case conversationId = "conversation_id"
+        case title
+        case story
+        case model
+//        case response
+    }
+}
+
+
+
+extension Streaming {
+    
+    static func new(param: SessionParam) -> ApiRequest<ApiDataResponse<Session>> {
+        ApiRequest(
+            endpoint: "/v1/realtime.new",
+            method: .post,
+            parameters: param.asDictionary()
+        )
+    }
+    
+    static func createToken(sessionId: String) -> ApiRequest<ApiGenericDataResponse<StreamingToken>> {
+        ApiRequest(
+            endpoint: "/v1/streaming.create_token",
+            method: .post,
+            parameters: ["session_id": sessionId, "paid": true]
+        )
+    }
+    
+    static func start(sessionId: String) -> ApiRequest<ApiResponse> {
+        ApiRequest(
+            endpoint: "/v1/realtime.start",
+            method: .post,
+            parameters: ["session_id": sessionId]
+        )
+    }
+    
+    
+    
+    static func stop(sessionId: String) -> ApiRequest<ApiResponse> {
+        ApiRequest(
+            endpoint: "/v1/realtime.stop",
+            method: .post,
+            parameters: ["session_id": sessionId]
+        )
+    }
+    
+    static func task(sessionId: String, accessToken: String, text: String, isRepeat: Bool) -> ApiRequest<ApiResponse> {
+        ApiRequest(
+            endpoint: "/v1/streaming.task",
+            method: .post,
+            parameters: ["session_id": sessionId, "text": text, "task_type": "repeat"]
+        )
+    }
+    
+//    static func generateResponse(text: String, completion: @escaping (Result<GenerateApiResponse, Error>) -> Void) {
+//        let url = "https://backend.todopharma.com/api/agents/generate-response/"
+//        let token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NTEwNjA5MDIsImlzcyI6IkFQSUplMjZaamg4YUFYRCIsIm5iZiI6MTc1MDk3NDUwMiwic3ViIjoiY2xpZW50IiwidmlkZW8iOnsiY2FuUHVibGlzaCI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuVXBkYXRlT3duTWV0YWRhdGEiOmZhbHNlLCJyb29tIjoiNDZjNGU2OTEtNTJkNy0xMWYwLWFlMTEtNDJlYjBiYjQ1Y2RiIiwicm9vbUpvaW4iOnRydWV9fQ.Hhm32ZgCCsAU6nuBF1hAxzvHMfBy1ePbTaSZH-jD4gQ"
+//            let headers: HTTPHeaders = [
+//                "Authorization": "Bearer \(token)",
+//                "Accept": "*/*"
+//            ]
+//
+//            AF.upload(
+//                multipartFormData: { formData in
+//                    formData.append(Data(AvatarConfig.shared.category.utf8), withName: "domain")
+//                    formData.append(Data(text.utf8), withName: "text_query")
+//                    formData.append(Data("true".utf8), withName: "include_history")
+//                    formData.append(Data(AvatarConfig.shared.language.utf8), withName: "lang")
+//                },
+//                to: url,
+//                method: .post,
+//                headers: headers
+//            ).validate().responseDecodable(of: GenerateApiResponse.self) { response in
+//                switch response.result {
+//                case .success(let data):
+//                            completion(.success(data))
+//                case .failure(let error):
+//                            completion(.failure(error))
+//                }
+//            }
+//    }
+    
+    
+    
+    
+    static func generateResponse(text: String, completion: @escaping (Result<StoryCreateResponse, Error>) -> Void) {
+//            let url = "http://localhost:8000/mcp/query"
+        let url = "http://localhost:8000/stories/create"
+        
+            let token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0XzczMDM5NSIsImV4cCI6MTc2ODMyMjYwNn0.Rds0RjqyWAqPdIJsy8a7gMxG0LKG1WoAWnt2OjfO_-4"
+                let headers: HTTPHeaders = [
+                    "Authorization": "Bearer \(token)",
+                    "Accept": "application/json",
+                    "Content-Type": "application/json"
+                ]
+        
+                let parameters: [String: String] = [
+                    "prompt": text
+                ]
+        
+                AF.request(
+                    url,
+                    method: .post,
+                    parameters: parameters,
+                    encoder: JSONParameterEncoder.default,
+                    headers: headers
+                )
+                .validate()
+                .responseDecodable(of: StoryCreateResponse.self) { response in
+                    switch response.result {
+                    case .success(let data):
+                                completion(.success(data))
+                    case .failure(let error):
+                                completion(.failure(error))
+                    }
+                }
+        }
+    
+    static func generateResponseAudio(wavData: Data, completion: @escaping (Result<String, Error>) -> Void) {
+            let url = "https://backend.todopharma.com/api/agents/generate-response/"
+            
+        let token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NTEwNjA5MDIsImlzcyI6IkFQSUplMjZaamg4YUFYRCIsIm5iZiI6MTc1MDk3NDUwMiwic3ViIjoiY2xpZW50IiwidmlkZW8iOnsiY2FuUHVibGlzaCI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuVXBkYXRlT3duTWV0YWRhdGEiOmZhbHNlLCJyb29tIjoiNDZjNGU2OTEtNTJkNy0xMWYwLWFlMTEtNDJlYjBiYjQ1Y2RiIiwicm9vbUpvaW4iOnRydWV9fQ.Hhm32ZgCCsAU6nuBF1hAxzvHMfBy1ePbTaSZH-jD4gQ"
+            let headers: HTTPHeaders = [
+                "Authorization": "Bearer \(token)",
+                "Accept": "*/*"
+            ]
+            
+            AF.upload(
+                multipartFormData: { formData in
+                    formData.append(Data(AvatarConfig.shared.category.utf8), withName: "domain")
+                    formData.append(Data(AvatarConfig.shared.language.utf8), withName: "lang")
+                    formData.append(wavData, withName: "audio_file", fileName: "recording.wav", mimeType: "audio/wav")
+                },
+                to: url,
+                method: .post,
+                headers: headers
+            )
+            .validate()
+            .responseDecodable(of: GenerateApiResponse.self) { response in
+                switch response.result {
+                case .success(let data):
+                    completion(.success(data.response))
+                case .failure(let error):
+                    completion(.failure(error))
+                }
+            }
+        }
+    
+    
+    
+    static func generateResponseVideo(mp4Data: Data,
+                                      completion: @escaping (Result<ProcessVideoAPIResponse, Error>) -> Void) {
+        
+        let url = "https://backend.todopharma.com/api/agents/process-video/"
+        let token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NTEwNjA5MDIsImlzcyI6IkFQSUplMjZaamg4YUFYRCIsIm5iZiI6MTc1MDk3NDUwMiwic3ViIjoiY2xpZW50IiwidmlkZW8iOnsiY2FuUHVibGlzaCI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuVXBkYXRlT3duTWV0YWRhdGEiOmZhbHNlLCJyb29tIjoiNDZjNGU2OTEtNTJkNy0xMWYwLWFlMTEtNDJlYjBiYjQ1Y2RiIiwicm9vbUpvaW4iOnRydWV9fQ.Hhm32ZgCCsAU6nuBF1hAxzvHMfBy1ePbTaSZH-jD4gQ"
+            let headers: HTTPHeaders = [
+                "Authorization": "Bearer \(token)",
+                "Accept": "*/*"
+            ]
+        
+        AF.upload(
+            multipartFormData: { formData in
+                formData.append(Data(AvatarConfig.shared.category.utf8), withName: "domain")
+                formData.append(Data(AvatarConfig.shared.language.utf8), withName: "lang")
+                formData.append(mp4Data, withName: "video_file", fileName: "video_file.mp4", mimeType: "video/mp4")
+            },
+            to: url,
+            method: .post,
+            headers: headers
+        )
+        .validate()
+        .responseDecodable(of: ProcessVideoAPIResponse.self) { response in
+            switch response.result {
+            case .success(let data):
+                completion(.success(data))
+            case .failure(let error):
+                completion(.failure(error))
+            }
+        }
+    }
+    
+    static func getActiveSubscription(completion: @escaping (Result<ActiveSubscription, Error>) -> Void) {
+            
+            let url = "https://backend.todopharma.com/api/payments/active-subscription"
+            
+         let token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NTEwNjA5MDIsImlzcyI6IkFQSUplMjZaamg4YUFYRCIsIm5iZiI6MTc1MDk3NDUwMiwic3ViIjoiY2xpZW50IiwidmlkZW8iOnsiY2FuUHVibGlzaCI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuVXBkYXRlT3duTWV0YWRhdGEiOmZhbHNlLCJyb29tIjoiNDZjNGU2OTEtNTJkNy0xMWYwLWFlMTEtNDJlYjBiYjQ1Y2RiIiwicm9vbUpvaW4iOnRydWV9fQ.Hhm32ZgCCsAU6nuBF1hAxzvHMfBy1ePbTaSZH-jD4gQ"
+            let headers: HTTPHeaders = [
+                "Authorization": "Bearer \(token)",
+                "Accept": "*/*"
+            ]
+            
+            AF.request(url, method: .get, headers: headers)
+                .validate()
+                .responseDecodable(of: ActiveSubscription.self) { response in
+                    switch response.result {
+                    case .success(let subscription):
+                        completion(.success(subscription))
+                    case .failure(let error):
+                        completion(.failure(error))
+                    }
+                }
+        }
+
+    
+
+}
+
+struct ActiveSubscription: Codable {
+    let plan: String
+
+    enum CodingKeys: String, CodingKey {
+        case plan = "plan_name"
+    }
+}
+
+//
+//:authority
+//api.heygen.com
+//:method
+//POST
+//:path
+///v1/streaming.task
+//:scheme
+//https
+//accept
+//*/*
+//accept-encoding
+//gzip, deflate, br, zstd
+//accept-language
+//en-GB,en-US;q=0.9,en;q=0.8,de;q=0.7
+//authorization
+//Bearer eyJ0b2tlbiI6IjJmZjYyMTY2MDA3ZTQ2OTE5YmIyOGQ1MThkMGE5OWIzIiwidG9rZW5fdHlwZSI6InNhX2Zyb21fdHJpYWwiLCJjcmVhdGVkX2F0IjoxNzUyMTQ1MjQ1fQ==
+//content-length
+//119
+//content-type
+//application/json
+//origin
+//https://web.todopharma.com
+//priority
+//u=1, i
+//referer
+//https://web.todopharma.com/
+//sec-ch-ua
+//"Google Chrome";v="137", "Chromium";v="137", "Not/A)Brand";v="24"
+//sec-ch-ua-mobile
+//?0
+//sec-ch-ua-platform
+//"macOS"
+//sec-fetch-dest
+//empty
+//sec-fetch-mode
+//cors
+//sec-fetch-site
+//cross-site
+//user-agent
+//Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36

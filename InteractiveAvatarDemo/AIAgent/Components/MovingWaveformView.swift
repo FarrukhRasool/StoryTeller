@@ -16,30 +16,34 @@ struct MovingWaveformView: View {
     let height: CGFloat
     
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(waveValues.indices, id: \.self) { index in
-                Rectangle()
-                    .fill(Color.primaryHighlight)
-                    .frame(width: 2, height: isAnimating ? (waveValues[index] * height) : 3) // Dynamic height
-                    .animation(.easeInOut(duration: animationDuration), value: waveValues[index])
+        if #available(iOS 17.0, *) {
+            HStack(spacing: 4) {
+                ForEach(waveValues.indices, id: \.self) { index in
+                    Rectangle()
+                        .fill(Color.primaryHighlight)
+                        .frame(width: 2, height: isAnimating ? (waveValues[index] * height) : 3) // Dynamic height
+                        .animation(.easeInOut(duration: animationDuration), value: waveValues[index])
+                }
             }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: height)
-        .onChange(of: isAnimating) { _, newValue in
-            if newValue {
-                startAnimating()
-            } else {
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .onChange(of: isAnimating) { _, newValue in
+                if newValue {
+                    startAnimating()
+                } else {
+                    stopAnimating()
+                }
+            }
+            .onAppear {
+                if isAnimating {
+                    startAnimating()
+                }
+            }
+            .onDisappear {
                 stopAnimating()
             }
-        }
-        .onAppear {
-            if isAnimating {
-                startAnimating()
-            }
-        }
-        .onDisappear {
-            stopAnimating()
+        } else {
+            // Fallback on earlier versions
         }
     }
     
