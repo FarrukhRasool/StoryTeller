@@ -29,6 +29,9 @@ struct InteractiveAvatarDemoApp: App {
                         InteractiveAvatarView(preview: preview)
                     }
                 }
+                .onAppear {
+                    
+                }
             }
         }
     }
