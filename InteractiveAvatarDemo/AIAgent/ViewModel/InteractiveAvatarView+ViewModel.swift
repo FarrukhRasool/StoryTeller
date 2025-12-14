@@ -208,7 +208,8 @@ extension InteractiveAvatarView {
                     let resultOfStreaming = try await Streaming.task(
                         sessionId: session.sessionId,
                         accessToken: accessToken,
-                        text: reply.story,
+//                        text: reply.story,
+                        text: reply.response,
                         isRepeat: true
                     ).request()
                    
@@ -241,7 +242,8 @@ extension InteractiveAvatarView {
                     let message = InteractiveAvatarChatMessage(
                         id: self.currentMessageId,
                         isUserMessage: isUserMessage,
-                        message: chatMessage.story
+//                        message: chatMessage.story
+                        message: chatMessage.response
                     )
                     self.chatMessages.append(message)
                     self.currentMessageId = UUID()

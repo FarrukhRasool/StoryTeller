@@ -88,20 +88,20 @@ struct GenerateApiResponse: Codable {
 }
 
 struct StoryCreateResponse: Codable {
-    let status: String
-    let conversationId: Int
-    let title: String
-    let story: String
-    let model: String
-//    let response: String
+//    let status: String
+//    let conversationId: Int
+//    let title: String
+//    let story: String
+//    let model: String
+    let response: String
     // CodingKeys map Swift camelCase to server snake_case
     private enum CodingKeys: String, CodingKey {
-        case status
-        case conversationId = "conversation_id"
-        case title
-        case story
-        case model
-//        case response
+//        case status
+//        case conversationId = "conversation_id"
+//        case title
+//        case story
+//        case model
+        case response
     }
 }
 
@@ -151,42 +151,47 @@ extension Streaming {
         )
     }
     
-//    static func generateResponse(text: String, completion: @escaping (Result<GenerateApiResponse, Error>) -> Void) {
-//        let url = "https://backend.todopharma.com/api/agents/generate-response/"
-//        let token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NTEwNjA5MDIsImlzcyI6IkFQSUplMjZaamg4YUFYRCIsIm5iZiI6MTc1MDk3NDUwMiwic3ViIjoiY2xpZW50IiwidmlkZW8iOnsiY2FuUHVibGlzaCI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuVXBkYXRlT3duTWV0YWRhdGEiOmZhbHNlLCJyb29tIjoiNDZjNGU2OTEtNTJkNy0xMWYwLWFlMTEtNDJlYjBiYjQ1Y2RiIiwicm9vbUpvaW4iOnRydWV9fQ.Hhm32ZgCCsAU6nuBF1hAxzvHMfBy1ePbTaSZH-jD4gQ"
-//            let headers: HTTPHeaders = [
-//                "Authorization": "Bearer \(token)",
-//                "Accept": "*/*"
-//            ]
+    
+    
+    
+//    static func generateResponse(text: String, completion: @escaping (Result<StoryCreateResponse, Error>) -> Void) {
+//           let url = "http://localhost:8000/stories/create"
 //
-//            AF.upload(
-//                multipartFormData: { formData in
-//                    formData.append(Data(AvatarConfig.shared.category.utf8), withName: "domain")
-//                    formData.append(Data(text.utf8), withName: "text_query")
-//                    formData.append(Data("true".utf8), withName: "include_history")
-//                    formData.append(Data(AvatarConfig.shared.language.utf8), withName: "lang")
-//                },
-//                to: url,
-//                method: .post,
-//                headers: headers
-//            ).validate().responseDecodable(of: GenerateApiResponse.self) { response in
-//                switch response.result {
-//                case .success(let data):
-//                            completion(.success(data))
-//                case .failure(let error):
-//                            completion(.failure(error))
+//           guard let token = LoggedInUser.shared.accessToken
+//           else { return }
+//                let headers: HTTPHeaders = [
+//                    "Authorization": "Bearer \(token)",
+//                    "Accept": "application/json",
+//                    "Content-Type": "application/json"
+//                ]
+//        
+//                let parameters: [String: String] = [
+//                    "prompt": text
+//                ]
+//        
+//                AF.request(
+//                    url,
+//                    method: .post,
+//                    parameters: parameters,
+//                    encoder: JSONParameterEncoder.default,
+//                    headers: headers
+//                )
+//                .validate()
+//                .responseDecodable(of: StoryCreateResponse.self) { response in
+//                    switch response.result {
+//                    case .success(let data):
+//                                completion(.success(data))
+//                    case .failure(let error):
+//                                completion(.failure(error))
+//                    }
 //                }
-//            }
-//    }
-    
-    
-    
+//        }
     
     static func generateResponse(text: String, completion: @escaping (Result<StoryCreateResponse, Error>) -> Void) {
-//            let url = "http://localhost:8000/mcp/query"
-        let url = "http://localhost:8000/stories/create"
-        
-            let token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0XzczMDM5NSIsImV4cCI6MTc2ODMyMjYwNn0.Rds0RjqyWAqPdIJsy8a7gMxG0LKG1WoAWnt2OjfO_-4"
+            let url = "http://localhost:8000/mcp/query"
+            guard let token = LoggedInUser.shared.accessToken
+            else { return }
+
                 let headers: HTTPHeaders = [
                     "Authorization": "Bearer \(token)",
                     "Accept": "application/json",
@@ -194,7 +199,7 @@ extension Streaming {
                 ]
         
                 let parameters: [String: String] = [
-                    "prompt": text
+                    "query": text
                 ]
         
                 AF.request(
@@ -214,6 +219,7 @@ extension Streaming {
                     }
                 }
         }
+    
     
     static func generateResponseAudio(wavData: Data, completion: @escaping (Result<String, Error>) -> Void) {
             let url = "https://backend.todopharma.com/api/agents/generate-response/"
@@ -301,6 +307,44 @@ extension Streaming {
         }
 
     
+    
+   
+
+
+    static func signIn(username: String, password: String, completion: @escaping (Result<SignInResponse, Error>) -> Void) {
+            
+            let signInURL = "http://localhost:8000/auth/signin"
+            let parameters: [String: String] = [
+                "username": username,
+                "password": password
+            ]
+        
+            let headers: HTTPHeaders = [
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Accept": "application/json"
+            ]
+            
+            AF.request(
+                signInURL,
+                method: .post,
+                parameters: parameters,
+                encoding: URLEncoding.default,
+                headers: headers
+            )
+            .validate()
+            .responseDecodable(of: SignInResponse.self) { response in
+                switch response.result {
+                case .success(let authData):
+                    print("Sign-in successful for user: \(authData.username)")
+                    completion(.success(authData))
+                    
+                case .failure(let error):
+                    print("Sign-in failed with error: \(error.localizedDescription)")
+                    completion(.failure(error))
+                }
+            }
+        }
+
 
 }
 

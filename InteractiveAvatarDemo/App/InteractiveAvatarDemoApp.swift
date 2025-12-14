@@ -13,6 +13,13 @@ struct InteractiveAvatarDemoApp: App {
     @StateObject private var router = Router()
     @State var showAvatar = false
     
+    init() {
+            _ = LoggedInUser.shared
+            if !LoggedInUser.shared.isLoggedIn {
+                LoggedInUser.shared.refreshFromServer()
+            }
+    }
+    
     var body: some Scene {
         WindowGroup {
             NavigationStack(path: $router.path) {

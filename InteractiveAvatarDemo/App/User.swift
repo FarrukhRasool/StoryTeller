@@ -1,7 +1,6 @@
 import Foundation
 import SwiftUI
 
-@MainActor
 final class LoggedInUser {
 
     static let shared = LoggedInUser()
@@ -13,7 +12,7 @@ final class LoggedInUser {
     // MARK: - Storage
 
     private let userDefaultsKey = "authUserData"
-    private(set) var data: SignInResponse?
+    private var data: SignInResponse?
 
     // MARK: - Public Accessors
 
@@ -48,32 +47,48 @@ final class LoggedInUser {
         guard
             let stored = UserDefaults.standard.data(forKey: userDefaultsKey),
             let decoded = try? JSONDecoder().decode(SignInResponse.self, from: stored)
-        else {
-            return
-        }
+        else { return }
 
         data = decoded
     }
 
-    // MARK: - Network (Explicit Call)
+    // MARK: - Network
 
     func refreshFromServer() {
         let demoUser = "test_730395"
         let demoPassword = "mystory123"
 
         Streaming.signIn(username: demoUser, password: demoPassword) { [weak self] result in
-            Task { @MainActor in
-                guard let self else { return }
+            switch result {
+            case .success(let response):
+                self?.setUser(response)
+                print("✅ User refreshed: \(response.username)")
 
-                switch result {
-                case .success(let response):
-                    self.setUser(response)
-                    print("✅ User refreshed: \(response.username)")
-
-                case .failure(let error):
-                    print("⚠️ Failed to refresh user: \(error.localizedDescription)")
-                }
+            case .failure(let error):
+                print("⚠️ Failed to refresh user: \(error.localizedDescription)")
             }
         }
     }
+}
+
+
+struct SignInResponse: Codable {
+    let accessToken: String
+    let tokenType: String
+    let userId: Int
+    let username: String
+    let displayName: String
+    
+    private enum CodingKeys: String, CodingKey {
+        case accessToken = "access_token"
+        case tokenType = "token_type"
+        case userId = "user_id"
+        case username
+        case displayName = "display_name"
+    }
+}
+
+struct SignInRequest: Encodable {
+    let username: String
+    let password: String 
 }
