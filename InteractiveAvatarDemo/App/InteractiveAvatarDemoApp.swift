@@ -18,15 +18,16 @@ struct InteractiveAvatarDemoApp: App {
             NavigationStack(path: $router.path) {
                 Group {
                     CustomButton1(text: "Start") {
-                        showAvatar = true
+                        let avatar = self.avatarModel()
+                        router.navigate(to: .avatar(preview: avatar))
                     }
                     .frame(width: 160, height: 40)
                 }
-                .sheet(isPresented: $showAvatar) {
-                    let avatar = self.avatarModel()
-                    InteractiveAvatarView(
-                        preview: avatar
-                    )
+                .navigationDestination(for: Router.Destination.self) { destination in
+                    switch destination {
+                    case .avatar(let preview):
+                        InteractiveAvatarView(preview: preview)
+                    }
                 }
             }
         }

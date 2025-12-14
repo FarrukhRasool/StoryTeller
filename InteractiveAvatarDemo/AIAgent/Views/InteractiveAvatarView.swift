@@ -19,10 +19,7 @@ struct InteractiveAvatarView: View {
     
     init(preview: InteractiveAvatarPreview) {
         _viewModel = StateObject(wrappedValue:
-                                    ViewModel(preview: preview,
-                                              category: category,
-                                              language: language ,
-                                              onCloseTap: onCloseTap))
+                                    ViewModel(preview: preview))
         
     }
     
@@ -68,30 +65,15 @@ struct InteractiveAvatarView: View {
                         Spacer()
                     }
                 }
-//                .overlay {
-//                    if viewModel.shouldShowRoomView {
-//                        ZStack(alignment: .topTrailing) {
-//                            Button {
-//                                viewModel.stop()
-//                            } label: {
-//                                Image("icon_close_md")
-//                                    .opacity(0.5)
-//                                    .foregroundColor(.red)
-//                                    .shadow(radius: 5)
-//                            }.buttonStyle(PlainButtonStyle())
-//                        }
-//                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-//                        .padding(16)
-//                    }
-//                }
             }
             .onDisappear {
+                UIApplication.shared.isIdleTimerDisabled = false
                 self.viewModel.stop()
             }
             .environmentObject(viewModel)
             .navigationBarTitleDisplayMode(.inline)
             .navigationTitle(viewModel.avatarName)
-            .navigationBarBackButtonHidden(true)
+            .navigationBarBackButtonHidden(false)
             .background(
                 LinearGradient(colors: [Color.black], startPoint: .topLeading, endPoint: .bottomTrailing)
                     .edgesIgnoringSafeArea(.all)

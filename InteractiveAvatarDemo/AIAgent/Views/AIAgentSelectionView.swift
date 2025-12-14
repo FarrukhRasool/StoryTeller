@@ -44,9 +44,7 @@ struct AIAgentSelectionView: View {
         }
         .sheet(isPresented: $viewModel.showAvatarScreen) {
             if let avatar = self.viewModel.avatarModel() {
-                InteractiveAvatarView(preview: avatar,category: self.viewModel.selectedCategory.key, language: self.viewModel.selectedLanguage.key ,onCloseTap: {
-                  viewModel.showAvatarScreen = false
-              })
+                InteractiveAvatarView(preview: avatar)
             }
         }
     }

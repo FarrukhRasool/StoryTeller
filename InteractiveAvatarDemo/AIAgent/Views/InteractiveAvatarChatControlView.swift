@@ -93,7 +93,7 @@ struct InteractiveAvatarChatControlView: View {
                     .font(.headline)
                     .fontWeight(.medium)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(viewModel.errorMessage == nil ? .black : Color.errorRed)
+                    .foregroundStyle(viewModel.errorMessage == nil ? .white : Color.errorRed)
                 if viewModel.isPreparingRoom {
                     HStack {
                         Spacer()

@@ -72,13 +72,23 @@ extension InteractiveAvatarView {
         }
         
         deinit {
-            DispatchQueue.main.async {
-                try? AudioManager.shared.stopLocalRecording()
-                UIApplication.shared.isIdleTimerDisabled = false
-                self.stop()
-                print("deinit called")
-            }
+//            DispatchQueue.main.async {
+//                try? AudioManager.shared.stopLocalRecording()
+//                UIApplication.shared.isIdleTimerDisabled = false
+//                self.stop()
+//                print("deinit called")
+//            }
+            print("ViewModel deinit")
+
+               room.remove(delegate: self)
+               webSocketManager.disconnect()
+
+               try? AudioManager.shared.stopLocalRecording()
+
+               _connectTask?.cancel()
+               cancellables.removeAll()
         }
+        
         
         
         
@@ -169,6 +179,7 @@ extension InteractiveAvatarView {
                 }
             }
         }
+        
         
         func send(_ text: String, useAI: Bool = true) {
             Task {
