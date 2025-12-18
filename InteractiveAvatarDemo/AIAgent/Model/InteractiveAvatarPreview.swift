@@ -26,6 +26,14 @@ struct InteractiveAvatarPreview: Codable, Hashable, Identifiable {
     var id: String {
         avatarId
     }
+    
+    func hash(into hasher: inout Hasher) {
+            hasher.combine(avatarId) // or a unique identifier
+        }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.avatarId == rhs.avatarId
+    }
 }
 
 extension InteractiveAvatarPreview {
@@ -36,4 +44,14 @@ extension InteractiveAvatarPreview {
                                        voice: Streaming.SessionParam.Voice(voiceId: voiceId),
                                        source: source ?? "share")
     }
+}
+
+
+struct Conversation: Decodable, Identifiable, Hashable {
+    let id: Int
+    let user_id: Int
+    let title: String?
+    let created_at: String
+    let updated_at: String
+    let message_count: Int
 }

@@ -434,12 +434,5 @@ struct ActiveSubscription: Codable {
     }
 }
 
-struct Conversation: Decodable, Identifiable {
-    let id: Int
-    let user_id: Int
-    let title: String?
-    let created_at: String
-    let updated_at: String
-    let message_count: Int
-}
+
 

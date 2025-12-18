@@ -30,7 +30,6 @@ struct InteractiveAvatarDemoApp: App {
                         }
                 }
             }
-            .environmentObject(router)
             .navigationDestination(for: Router.Destination.self) { destination in
                 switch destination {
                 case .avatar(let preview):
@@ -39,88 +38,70 @@ struct InteractiveAvatarDemoApp: App {
                 case .signIn:
                     SignInView()
                         .environmentObject(router)
-                case .conversationDetail:
-                    ConversationListView()
+                case .conversationDetail(let conversation):
+                    SignInView()
                         .environmentObject(router)
                 }
             }
             .onAppear {
-                isAuthenticated = LoggedInUser.shared.isLoggedIn
+                    isAuthenticated = LoggedInUser.shared.isLoggedIn
+                }
             }
         }
     }
-    
-    func avatarModel() -> InteractiveAvatarPreview {
-        return InteractiveAvatarPreview(quality: "high", avatarId: "Santa_Fireplace_Front_public",
-                                        previewImg: "https://files2.heygen.ai/avatar/v3/3b4e464bf15f4194b082be0e631354c6_46860/preview_target.webp",
-                                        needRemoveBackground: false,
-                                        knowledgeBaseId: "",
-                                        shareCode: "",
-                                        username: "",
-                                        voiceId: "83f8d11946b24588857a491e1841c667",
-                                        source: "app",
-                                        avatarName: "Santa")
+
+    extension Notification.Name {
+        static let userDidSignIn = Notification.Name("userDidSignIn")
+        static let userDidSignOut = Notification.Name("userDidSignOut")
     }
-}
-
-extension Notification.Name {
-    static let userDidSignIn = Notification.Name("userDidSignIn")
-    static let userDidSignOut = Notification.Name("userDidSignOut")
-}
-
-/// **Router** is an `ObservableObject` responsible for managing navigation within the app.
-/// It maintains a `path` of destinations, allowing navigation to specific screens or back.
-///
-/// - Usage:
-///   - Use `navigate(to:)` to push a new destination onto the navigation stack.
-///   - Use `navigateToRoot()` to return to the root view.
-///   - Use `navigateBack(_:)` to go back by a specific number of steps.
-class Router: ObservableObject {
     
-    /// The navigation stack that holds the history of destinations.
-    @Published var path: [Router.Destination] = []
-    
-    // MARK: - Navigation Methods
-    
-    /// Navigates to the specified destination by appending it to the navigation path.
+    /// **Router** is an `ObservableObject` responsible for managing navigation within the app.
+    /// It maintains a `path` of destinations, allowing navigation to specific screens or back.
     ///
-    /// - Parameter route: The destination to navigate to.
-    func navigate(to route: Router.Destination) {
-        path.append(route)
+    /// - Usage:
+    ///   - Use `navigate(to:)` to push a new destination onto the navigation stack.
+    ///   - Use `navigateToRoot()` to return to the root view.
+    ///   - Use `navigateBack(_:)` to go back by a specific number of steps.
+    class Router: ObservableObject {
+        
+        /// The navigation stack that holds the history of destinations.
+        @Published var path: [Router.Destination] = []
+        
+        // MARK: - Navigation Methods
+        
+        /// Navigates to the specified destination by appending it to the navigation path.
+        ///
+        /// - Parameter route: The destination to navigate to.
+        func navigate(to route: Router.Destination) {
+            path.append(route)
+        }
+        
+        /// Navigates back to the root view by clearing the navigation stack.
+        func navigateToRoot() {
+            path.removeLast(path.count)
+        }
+        
+        /// Navigates back by a specified number of steps.
+        ///
+        /// - Parameter count: The number of steps to go back (default is `1`).
+        /// - Note: Ensures that the removal count does not exceed the existing navigation stack size.
+        func navigateBack(_ count: Int = 1) {
+            path.removeLast(min(count, path.count))
+        }
+        
+        
     }
     
-    /// Navigates back to the root view by clearing the navigation stack.
-    func navigateToRoot() {
-        path.removeLast(path.count)
-    }
+    // MARK: - Router Destination Enum
     
-    /// Navigates back by a specified number of steps.
-    ///
-    /// - Parameter count: The number of steps to go back (default is `1`).
-    /// - Note: Ensures that the removal count does not exceed the existing navigation stack size.
-    func navigateBack(_ count: Int = 1) {
-        path.removeLast(min(count, path.count))
+    extension Router {
+        /// **Destination** defines the various navigation destinations in the app.
+        enum Destination: Hashable {
+            case avatar(preview: InteractiveAvatarPreview)
+            case signIn
+            case conversationDetail(conversation: Conversation)
+        }
     }
-    
-    
-}
-
-// MARK: - Router Destination Enum
-
-extension Router {
-    /// **Destination** defines the various navigation destinations in the app.
-    enum Destination: Hashable {
-        case avatar(preview: InteractiveAvatarPreview)
-        case signIn
-        case conversationDetail
-    }
-}
-
-extension Router.Destination {
-    static func conversationDetail(conversation: Conversation) -> Self {
-        .conversationDetail(conversation: conversation)
-    }
-}
 
 /// **AvatarStorage** is an `ObservableObject` responsible for managing avatar data persistence
 /// using `UserDefaults`. It allows saving, loading, adding, and deleting avatars.

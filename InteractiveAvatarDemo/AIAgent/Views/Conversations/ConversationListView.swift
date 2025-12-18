@@ -11,13 +11,11 @@ struct ConversationListView: View {
     @State private var conversations: [Conversation] = []
     @State private var isLoading = true
     @State private var errorMessage: String?
-    
     @EnvironmentObject var router: Router
     
     var body: some View {
         NavigationStack {
             ZStack {
-                
                 if isLoading {
                     ProgressView()
                         .progressViewStyle(CircularProgressViewStyle(tint: AppTheme.Colors.accentPrimary))
@@ -28,54 +26,47 @@ struct ConversationListView: View {
                         .padding()
                 } else {
                     ScrollView {
-                            
-                            LazyVStack(spacing: 12) {
-                                ForEach(conversations) { conversation in
-                                    ConversationRowView(conversation: conversation)
-                                        .onTapGesture {
-                                            router.path.append(.conversationDetail(conversation: conversation))
-                                        }
-                                }
+                        
+                        LazyVStack(spacing: 12) {
+                            ForEach(conversations) { conversation in
+                                ConversationRowView(conversation: conversation)
+                                    .onTapGesture {
+                                        router.path.append(.conversationDetail(conversation: conversation))
+                                    }
                             }
-                            .padding()
+                        }
+                        .padding()
                         
                     }
                 }
                 
-                
-                
                 VStack {
-                           Spacer()
-                           HStack {
-                               Spacer()
-                               Button(action: {
-                                   print("Floating button tapped")
-                                   // Your action here
-                               }) {
-                                   Image("santa_avatar")
-                                           .resizable()
-                                           .scaledToFill()
-                                           .frame(width: 65, height: 65)
-                                           .clipShape(Circle()) 
-                                           .shadow(color: .black.opacity(0.25), radius: 4, x: 0, y: 2)
-                               }
-                               .padding(.trailing, 24)
-                               .padding(.bottom, 24)
-                           }
-                       }
-                
-                
-                
-                
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        NavigationLink {
+                            InteractiveAvatarView(preview: avatarModel())
+                        } label: {
+                            Image("santa_avatar")
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 65, height: 65)
+                                .clipShape(Circle())
+                                .shadow(color: .black.opacity(0.25),radius: 4,x: 0,y: 2)
+                        }
+                        .padding(.trailing, 24)
+                        .padding(.bottom, 24)
+                    }
+                }
             }
             .onAppear(perform: fetchConversations)
             .toolbar {
-                   ToolbarItem(placement: .principal) {
-                       Text("Conversations")
-                           .font(.footnote)
-                           .foregroundColor(.white)
-                   }
-               }
+                ToolbarItem(placement: .principal) {
+                    Text("Conversations")
+                        .font(.footnote)
+                        .foregroundColor(.white)
+                }
+            }
         }
         .navigationBarTitleDisplayMode(.inline)
         .background(AppTheme.Colors.backgroundSecondary)
@@ -94,6 +85,21 @@ struct ConversationListView: View {
                 errorMessage = "Failed to load conversations: \(error.localizedDescription)"
             }
         }
+    }
+    
+    func avatarModel() -> InteractiveAvatarPreview {
+        return InteractiveAvatarPreview(
+            quality: "high",
+            avatarId: "Santa_Fireplace_Front_public",
+            previewImg: "https://files2.heygen.ai/avatar/v3/3b4e464bf15f4194b082be0e631354c6_46860/preview_target.webp",
+            needRemoveBackground: false,
+            knowledgeBaseId: "",
+            shareCode: "",
+            username: "",
+            voiceId: "83f8d11946b24588857a491e1841c667",
+            source: "app",
+            avatarName: "Santa"
+        )
     }
 }
 

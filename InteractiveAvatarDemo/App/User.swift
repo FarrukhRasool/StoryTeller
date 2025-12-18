@@ -6,8 +6,8 @@ final class LoggedInUser {
     static let shared = LoggedInUser()
 
     private init() {
-//        loadFromDisk()
-        logout()
+        loadFromDisk()
+//        logout()
     }
 
     // MARK: - Storage
