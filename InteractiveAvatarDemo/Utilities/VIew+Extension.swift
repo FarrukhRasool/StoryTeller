@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import SwiftUI
 
 extension UIWindow {
     public static var keyWindow: UIWindow? {
@@ -41,5 +42,44 @@ extension UIWindow {
             topController = presentedViewController
         }
         return topController
+    }
+}
+
+
+extension View {
+    @ViewBuilder
+    func themedTextField(title: String, text: Binding<String>) -> some View {
+        TextField(
+            "",
+            text: text,
+            prompt: Text(title)
+                .foregroundColor(AppTheme.Colors.textDisabled)
+        )
+        .padding()
+        .background(AppTheme.Colors.surface)
+        .cornerRadius(12)
+        .foregroundColor(AppTheme.Colors.textPrimary)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(AppTheme.Colors.divider, lineWidth: 1)
+        )
+    }
+
+    @ViewBuilder
+    func themedSecureField(title: String, text: Binding<String>) -> some View {
+        SecureField(
+            "",
+            text: text,
+            prompt: Text(title)
+                .foregroundColor(AppTheme.Colors.textDisabled)
+        )
+        .padding()
+        .background(AppTheme.Colors.surface)
+        .cornerRadius(12)
+        .foregroundColor(AppTheme.Colors.textPrimary)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(AppTheme.Colors.divider, lineWidth: 1)
+        )
     }
 }

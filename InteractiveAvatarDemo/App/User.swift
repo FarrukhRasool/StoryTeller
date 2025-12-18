@@ -6,7 +6,8 @@ final class LoggedInUser {
     static let shared = LoggedInUser()
 
     private init() {
-        loadFromDisk()
+//        loadFromDisk()
+        logout()
     }
 
     // MARK: - Storage
@@ -91,4 +92,17 @@ struct SignInResponse: Codable {
 struct SignInRequest: Encodable {
     let username: String
     let password: String 
+}
+
+
+struct SignUpResponse: Decodable {
+    let username: String
+    let displayName: String
+    let age: Int
+
+    enum CodingKeys: String, CodingKey {
+        case username
+        case displayName = "display_name"
+        case age
+    }
 }

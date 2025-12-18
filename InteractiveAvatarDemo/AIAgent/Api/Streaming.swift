@@ -344,6 +344,84 @@ extension Streaming {
                 }
             }
         }
+    
+    
+    static func signUp(
+            username: String,
+            displayName: String,
+            age: Int,
+            password: String,
+            favoriteThemes: String,
+            completion: @escaping (Result<SignUpResponse, Error>) -> Void
+        ) {
+
+            let signUpURL = "http://localhost:8000/auth/signup"
+
+            let parameters: [String: Any] = [
+                "username": username,
+                "display_name": displayName,
+                "age": age,
+                "password": password,
+                "favorite_themes": favoriteThemes
+            ]
+
+            let headers: HTTPHeaders = [
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            ]
+
+            AF.request(
+                signUpURL,
+                method: .post,
+                parameters: parameters,
+                encoding: JSONEncoding.default,
+                headers: headers
+            )
+            .validate(statusCode: 200..<300)
+            .responseDecodable(of: SignUpResponse.self) { response in
+                switch response.result {
+                case .success(let signUpData):
+                    print("✅ Sign-up successful for user: \(signUpData.username)")
+                    completion(.success(signUpData))
+
+                case .failure(let error):
+                    print("❌ Sign-up failed: \(error.localizedDescription)")
+                    completion(.failure(error))
+                }
+            }
+        }
+
+        static func listConversations(completion: @escaping (Result<[Conversation], Error>) -> Void) {
+            let url = "http://localhost:8000/conversations"
+            guard let token = LoggedInUser.shared.accessToken else {
+                return
+            }
+            let headers: HTTPHeaders = [
+                "Authorization": "Bearer \(token)",
+                "Accept": "application/json"
+            ]
+            
+            AF.request(
+                url,
+                method: .get,
+                headers: headers
+            )
+            .validate()
+            .responseDecodable(of: [Conversation].self) { response in
+                switch response.result {
+                case .success(let conversations):
+                    print("✅ Found \(conversations.count) conversations")
+                    for conv in conversations {
+                        print("   - ID: \(conv.id), Title: \(conv.title), Messages: \(conv.message_count)")
+                    }
+                    completion(.success(conversations))
+                    
+                case .failure(let error):
+                    print("❌ Failed to list conversations: \(error.localizedDescription)")
+                    completion(.failure(error))
+                }
+            }
+        }
 
 
 }
@@ -356,44 +434,12 @@ struct ActiveSubscription: Codable {
     }
 }
 
-//
-//:authority
-//api.heygen.com
-//:method
-//POST
-//:path
-///v1/streaming.task
-//:scheme
-//https
-//accept
-//*/*
-//accept-encoding
-//gzip, deflate, br, zstd
-//accept-language
-//en-GB,en-US;q=0.9,en;q=0.8,de;q=0.7
-//authorization
-//Bearer eyJ0b2tlbiI6IjJmZjYyMTY2MDA3ZTQ2OTE5YmIyOGQ1MThkMGE5OWIzIiwidG9rZW5fdHlwZSI6InNhX2Zyb21fdHJpYWwiLCJjcmVhdGVkX2F0IjoxNzUyMTQ1MjQ1fQ==
-//content-length
-//119
-//content-type
-//application/json
-//origin
-//https://web.todopharma.com
-//priority
-//u=1, i
-//referer
-//https://web.todopharma.com/
-//sec-ch-ua
-//"Google Chrome";v="137", "Chromium";v="137", "Not/A)Brand";v="24"
-//sec-ch-ua-mobile
-//?0
-//sec-ch-ua-platform
-//"macOS"
-//sec-fetch-dest
-//empty
-//sec-fetch-mode
-//cors
-//sec-fetch-site
-//cross-site
-//user-agent
-//Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36
+struct Conversation: Decodable, Identifiable {
+    let id: Int
+    let user_id: Int
+    let title: String?
+    let created_at: String
+    let updated_at: String
+    let message_count: Int
+}
+
