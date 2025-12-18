@@ -266,8 +266,8 @@ extension InteractiveAvatarView {
 
         func sendWithAI(_ text: String) {
             send(text, useAI: true)
-//            let chatMessage = GenerateApiResponse(response: text, documents: [])
-//            self.appendToCurrentMessage(chatMessage, isUserMessage: true)
+            let chatMessage = StoryCreateResponse(status: "", conversationId: 0, title: "", story: text, model: "", storysource: "", intentDecisionSource: "")
+            self.appendToCurrentMessage(chatMessage, isUserMessage: true)
         }
 
         func sendDirect(_ reply: String) {

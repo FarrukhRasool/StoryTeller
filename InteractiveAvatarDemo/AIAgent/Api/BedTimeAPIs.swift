@@ -27,10 +27,13 @@ extension Streaming  {
             return
         }
         
+        let params : [String: String] = [
+            "prompt" : text
+        ]
         AF.request(
             url,
             method: .post,
-            parameters: bodyData,
+            parameters: params,
             encoder: JSONParameterEncoder.default,
             headers: headers
         )
@@ -242,13 +245,26 @@ struct StoryCreateResponse: Codable {
     let title: String
     let story: String
     let model: String
+    let storysource: String
+    let intentDecisionSource: String
 //    let response: String
+    init(status: String, conversationId: Int, title: String, story: String, model: String, storysource: String, intentDecisionSource: String) {
+        self.status = status
+        self.conversationId = conversationId
+        self.title = title
+        self.story = story
+        self.model = model
+        self.storysource = storysource
+        self.intentDecisionSource = intentDecisionSource
+    }
     private enum CodingKeys: String, CodingKey {
         case status
         case conversationId = "conversation_id"
         case title
         case story
         case model
+        case storysource = "story_source"
+        case intentDecisionSource = "intent_decision_source"
 //        case response
     }
 }
