@@ -13,7 +13,6 @@ struct SignUpView: View {
     @State private var gender = "Male"
     @State private var username = ""
     @State private var password = ""
-    @State private var confirmPassword = ""
     @State private var selectedCategories: [StoryCategory] = []
     @State private var showCategoriesPicker = false
     @State private var isSigningUp = false
@@ -81,7 +80,6 @@ struct SignUpView: View {
                             .disableAutocorrection(true)
 
                         themedSecureField(title: "Password", text: $password)
-                        themedSecureField(title: "Confirm Password", text: $confirmPassword)
 
                         // MARK: - Categories
                         VStack(alignment: .leading, spacing: 8) {
@@ -208,16 +206,7 @@ struct SignUpView: View {
             isSigningUp = false
             return
         }
-        guard !password.isEmpty && !confirmPassword.isEmpty else {
-            showToastMessage("Password and confirmation are required.", type: .error)
-            isSigningUp = false
-            return
-        }
-        guard password == confirmPassword else {
-            showToastMessage("Passwords do not match.", type: .error)
-            isSigningUp = false
-            return
-        }
+       
         guard !selectedCategories.isEmpty else {
             showToastMessage("Please select at least one story category.", type: .error)
             isSigningUp = false
