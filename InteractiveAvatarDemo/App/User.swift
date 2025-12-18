@@ -89,11 +89,6 @@ struct SignInResponse: Codable {
     }
 }
 
-struct SignInRequest: Encodable {
-    let username: String
-    let password: String 
-}
-
 
 struct SignUpResponse: Decodable {
     let username: String
