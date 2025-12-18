@@ -90,19 +90,6 @@ extension InMemoryVideoRecorder: AVCaptureFileOutputRecordingDelegate {
             let videoData = try Data(contentsOf: outputFileURL)
             print("✅ Video recorded and converted to Data, \(videoData.count)")
             try FileManager.default.removeItem(at: outputFileURL) // Clean up
-           
-            DispatchQueue.main.async {
-                Streaming.generateResponseVideo(mp4Data: videoData){ [weak self] result in
-                    switch result {
-                    case .success(let response):
-                        self?.isRecording = false
-                        print("Success: \(response)")
-                        self?.onFinishRecording?(response)
-                    case .failure(let error):
-                        print("Error: \(error)")
-                    }
-                }
-            }
         } catch {
             print("❌ Failed to convert video to Data: \(error)")
         }

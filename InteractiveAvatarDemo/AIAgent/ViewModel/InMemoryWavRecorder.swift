@@ -41,29 +41,6 @@ class InMemoryWavRecorder: ObservableObject {
         
         try audioEngine.start()
     }
-
-    
-    func stopRecording(onSuccessClosure: @escaping (String)->()) {
-        guard isRecording else { return }
-        
-        audioEngine.stop()
-        inputNode?.removeTap(onBus: 0)
-        
-        guard let format = audioFormat else { return }
-        let wavData = buildWavFile(pcmData: bufferData, format: format)
-        DispatchQueue.main.async {
-            self.isRecording = false
-            Streaming.generateResponseAudio(wavData: wavData) { result in
-                switch result {
-                case .success(let response):
-                    print("Success: \(response)")
-                    onSuccessClosure(response)
-                case .failure(let error):
-                    print("Error: \(error)")
-                }
-            }
-        }
-    }
     
     private func buildWavFile(pcmData: Data, format: AVAudioFormat) -> Data {
         let sampleRate = UInt32(format.sampleRate)

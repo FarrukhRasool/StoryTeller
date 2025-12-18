@@ -70,23 +70,6 @@ struct InteractiveAvatarChatControlView: View {
                         MovingWaveformView(isAnimating: $viewModel.isUserTalking, height: 36)
                     }
                     
-                    Button(action: {
-                        if audioRecorder.isRecording {
-                            self.viewModel.isUserTalking = false
-                            audioRecorder.stopRecording(onSuccessClosure: viewModel.sendDirect(_:))
-                            self.viewModel.isTextInputMode = true
-                        } else {
-                            try? audioRecorder.startRecording()
-                            self.viewModel.isTextInputMode = false
-                            self.viewModel.isUserTalking = true
-                        }
-                    }) {
-                        Image(systemName: audioRecorder.isRecording ? "stop.circle.fill" : "microphone")
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: 24, height: 24)
-                    }
-                    
                 }
             } else {
                 Text(message)
