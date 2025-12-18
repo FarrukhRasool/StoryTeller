@@ -17,8 +17,6 @@ struct ConversationListView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AppTheme.Colors.backgroundPrimary
-                    .ignoresSafeArea()
                 
                 if isLoading {
                     ProgressView()
@@ -30,20 +28,6 @@ struct ConversationListView: View {
                         .padding()
                 } else {
                     ScrollView {
-                        VStack(spacing: 16) {
-                            
-                            // MARK: - Custom Header
-                            HStack {
-                                Text("Conversations")
-                                    .font(.largeTitle)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(AppTheme.Colors.textPrimary)
-                                Spacer()
-                            }
-                            .padding()
-                            .background(AppTheme.Colors.accentPrimary.opacity(0.1)) // optional background
-                            .cornerRadius(12)
-                            .padding(.horizontal)
                             
                             LazyVStack(spacing: 12) {
                                 ForEach(conversations) { conversation in
@@ -54,16 +38,47 @@ struct ConversationListView: View {
                                 }
                             }
                             .padding()
-                        }
+                        
                     }
                 }
+                
+                
+                
+                VStack {
+                           Spacer()
+                           HStack {
+                               Spacer()
+                               Button(action: {
+                                   print("Floating button tapped")
+                                   // Your action here
+                               }) {
+                                   Image("santa_avatar")
+                                           .resizable()
+                                           .scaledToFill()
+                                           .frame(width: 65, height: 65)
+                                           .clipShape(Circle()) 
+                                           .shadow(color: .black.opacity(0.25), radius: 4, x: 0, y: 2)
+                               }
+                               .padding(.trailing, 24)
+                               .padding(.bottom, 24)
+                           }
+                       }
+                
+                
+                
+                
             }
-            .navigationTitle("Conversations")
-            .toolbarBackground(AppTheme.Colors.accentPrimary, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.light, for: .navigationBar)
             .onAppear(perform: fetchConversations)
+            .toolbar {
+                   ToolbarItem(placement: .principal) {
+                       Text("Conversations")
+                           .font(.footnote)
+                           .foregroundColor(.white)
+                   }
+               }
         }
+        .navigationBarTitleDisplayMode(.inline)
+        .background(AppTheme.Colors.backgroundSecondary)
     }
     
     private func fetchConversations() {
