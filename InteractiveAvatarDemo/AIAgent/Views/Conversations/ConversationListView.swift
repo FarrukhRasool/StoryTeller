@@ -12,58 +12,66 @@ struct ConversationListView: View {
     @State private var isLoading = true
     @State private var errorMessage: String?
     @EnvironmentObject var router: Router
+    @EnvironmentObject var session: SessionManager
     
     var body: some View {
-        NavigationStack {
-            ZStack {
-                if isLoading {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: AppTheme.Colors.accentPrimary))
-                } else if let errorMessage {
-                    Text(errorMessage)
-                        .foregroundColor(AppTheme.Colors.accentError)
-                        .multilineTextAlignment(.center)
-                        .padding()
-                } else {
-                    ScrollView {
-                        
-                        LazyVStack(spacing: 12) {
-                            ForEach(conversations) { conversation in
-                                ConversationRowView(conversation: conversation)
-                                    .onTapGesture {
-                                        router.path.append(.conversationDetail(conversation: conversation))
-                                    }
-                            }
+        ZStack {
+            if isLoading {
+                ProgressView()
+                    .progressViewStyle(CircularProgressViewStyle(tint: AppTheme.Colors.accentPrimary))
+            } else if let errorMessage {
+                Text(errorMessage)
+                    .foregroundColor(AppTheme.Colors.accentError)
+                    .multilineTextAlignment(.center)
+                    .padding()
+            } else {
+                ScrollView {
+                    
+                    LazyVStack(spacing: 12) {
+                        ForEach(conversations) { conversation in
+                            ConversationRowView(conversation: conversation)
                         }
-                        .padding()
-                        
                     }
+                    .padding()
+                    
                 }
-                
-                VStack {
+            }
+            
+            VStack {
+                Spacer()
+                HStack {
                     Spacer()
-                    HStack {
-                        Spacer()
-                        NavigationLink {
-                            InteractiveAvatarView(preview: avatarModel())
-                        } label: {
-                            Image("santa_avatar")
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 65, height: 65)
-                                .clipShape(Circle())
-                                .shadow(color: .black.opacity(0.25),radius: 4,x: 0,y: 2)
-                        }
-                        .padding(.trailing, 24)
-                        .padding(.bottom, 24)
+                    Button {
+                        router.navigate(to: .avatar(preview: avatarModel()))
+                    } label: {
+                        Image("santa_avatar")
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 65, height: 65)
+                            .clipShape(Circle())
+                            .shadow(color: .black.opacity(0.25), radius: 4)
+                    }
+                    .padding(.trailing, 24)
+                    .padding(.bottom, 24)
                     }
                 }
             }
-            .onAppear(perform: fetchConversations)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("Conversations")
-                        .font(.footnote)
+        .onAppear(perform: fetchConversations)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("Conversations")
+                    .font(.footnote)
+                    .foregroundColor(.white)
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button(action: {
+                    LoggedInUser.shared.logout()
+                    router.path = []
+                       // clear navigation
+                    session.signOut()
+                }) {
+                    Image(systemName: "power")
+                        .font(.system(size: 16, weight: .semibold))
                         .foregroundColor(.white)
                 }
             }
@@ -106,4 +114,19 @@ struct ConversationListView: View {
 
 #Preview {
     ConversationListView()
+}
+
+
+@MainActor
+final class SessionManager: ObservableObject {
+    @Published var isAuthenticated: Bool =
+        LoggedInUser.shared.isLoggedIn
+
+    func signIn() {
+        isAuthenticated = true
+    }
+
+    func signOut() {
+        isAuthenticated = false
+    }
 }
