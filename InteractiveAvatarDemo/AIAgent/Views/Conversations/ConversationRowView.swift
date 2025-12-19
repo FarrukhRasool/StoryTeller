@@ -27,7 +27,9 @@ struct ConversationRowView: View {
                     .font(.headline)
                     .foregroundColor(AppTheme.Colors.textPrimary)
                     .lineLimit(2)
-                
+                Text("Source : \(conversation.story_source ?? "AI")")
+                    .font(.caption)
+                    .foregroundColor(AppTheme.Colors.textSecondary)
                 HStack {
                     Text("\(conversation.message_count) messages")
                         .font(.caption)
@@ -67,5 +69,5 @@ struct ConversationRowView: View {
 }
 
 #Preview {
-    ConversationRowView(conversation: Conversation(id: 0, user_id: 0, title: "King Albert", created_at: "12-12-2025", updated_at: "Today", message_count: 10))
+    ConversationRowView(conversation: Conversation(id: 0, user_id: 0, title: "King Albert", story_source: nil, created_at: "12-12-2025", updated_at: "Today", message_count: 10))
 }

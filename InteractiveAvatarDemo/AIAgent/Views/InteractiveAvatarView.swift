@@ -17,9 +17,9 @@ struct InteractiveAvatarView: View {
     @State var isTextFieldFocused: Bool = false
  
     
-    init(preview: InteractiveAvatarPreview) {
+    init(preview: InteractiveAvatarPreview, conservationId: Int? = nil) {
         _viewModel = StateObject(wrappedValue:
-                                    ViewModel(preview: preview))
+                                    ViewModel(preview: preview, conversationId: conservationId))
         
     }
     

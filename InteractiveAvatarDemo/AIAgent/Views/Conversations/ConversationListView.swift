@@ -29,11 +29,14 @@ struct ConversationListView: View {
                     
                     LazyVStack(spacing: 12) {
                         ForEach(conversations) { conversation in
-                            ConversationRowView(conversation: conversation)
+                                ConversationRowView(conversation: conversation)
+                                .onTapGesture {
+                                    router.navigate(to: .conversationDetailView(conversation))
+                                }
                         }
                     }
                     .padding()
-                    
+
                 }
             }
             
@@ -42,7 +45,7 @@ struct ConversationListView: View {
                 HStack {
                     Spacer()
                     Button {
-                        router.navigate(to: .avatar(preview: avatarModel()))
+                        router.navigate(to: .avatar(conversationId: nil))
                     } label: {
                         Image("santa_avatar")
                             .resizable()

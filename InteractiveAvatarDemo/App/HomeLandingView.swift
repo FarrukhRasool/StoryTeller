@@ -31,7 +31,7 @@ struct HomeLandingView: View  {
 
                 Button {
                     let avatar = avatarModel()
-                    router.navigate(to: .avatar(preview: avatar))
+                    router.navigate(to: .avatar(conversationId: nil))
                 } label: {
                     Text("Start")
                         .font(.headline)

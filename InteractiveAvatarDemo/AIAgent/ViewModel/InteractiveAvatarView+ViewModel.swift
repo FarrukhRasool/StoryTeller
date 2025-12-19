@@ -48,8 +48,10 @@ extension InteractiveAvatarView {
         @State var showToast = false
         @State var toastMessage = ""
         
-        public init(preview: InteractiveAvatarPreview) {
+        var conversationId: Int?
+        public init(preview: InteractiveAvatarPreview, conversationId: Int? = nil) {
             self.preview = preview
+            self.conversationId = conversationId
             room = Room(roomOptions: RoomOptions(defaultAudioCaptureOptions:
                                                     AudioCaptureOptions(
                                                         echoCancellation: true,
@@ -72,12 +74,6 @@ extension InteractiveAvatarView {
         }
         
         deinit {
-//            DispatchQueue.main.async {
-//                try? AudioManager.shared.stopLocalRecording()
-//                UIApplication.shared.isIdleTimerDisabled = false
-//                self.stop()
-//                print("deinit called")
-//            }
             print("ViewModel deinit")
 
                room.remove(delegate: self)
@@ -251,7 +247,7 @@ extension InteractiveAvatarView {
         
         func generateAIResponse(for text: String) async throws -> StoryCreateResponse {
             try await withCheckedThrowingContinuation { continuation in
-                Streaming.generateResponse(text: text) { result in
+                Streaming.generateResponse(text: text, conversationId: self.conversationId) { result in
                     switch result {
                     case .success(let reply):
                         continuation.resume(returning: reply)
@@ -268,10 +264,6 @@ extension InteractiveAvatarView {
             send(text, useAI: true)
             let chatMessage = StoryCreateResponse(status: "", conversationId: 0, title: "", story: text, model: "", storysource: "", intentDecisionSource: "")
             self.appendToCurrentMessage(chatMessage, isUserMessage: true)
-        }
-
-        func sendDirect(_ reply: String) {
-            send(reply, useAI: false)
         }
         
         

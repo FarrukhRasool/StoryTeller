@@ -20,21 +20,20 @@ extension Streaming  {
             "Accept": "application/json",
             "Content-Type": "application/json"
         ]
-        
-        let encoder = JSONEncoder()
-        encoder.keyEncodingStrategy = .convertToSnakeCase
-        guard let bodyData = try? encoder.encode(request) else {
-            return
+    
+        var params: [String: Any] = [
+            "prompt": text
+        ]
+
+        if let conversationId {
+            params["conversationId"] = conversationId
         }
         
-        let params : [String: String] = [
-            "prompt" : text
-        ]
         AF.request(
             url,
             method: .post,
             parameters: params,
-            encoder: JSONParameterEncoder.default,
+            encoding: JSONEncoding.default,   // ✅ correct
             headers: headers
         )
         .validate()
@@ -247,6 +246,10 @@ struct StoryCreateResponse: Codable {
     let model: String
     let storysource: String
     let intentDecisionSource: String
+    let usegutenbergTool: Bool?
+    let decisionReason: String
+    
+    
 //    let response: String
     init(status: String, conversationId: Int, title: String, story: String, model: String, storysource: String, intentDecisionSource: String) {
         self.status = status
@@ -256,6 +259,8 @@ struct StoryCreateResponse: Codable {
         self.model = model
         self.storysource = storysource
         self.intentDecisionSource = intentDecisionSource
+        self.usegutenbergTool = false
+        self.decisionReason = ""
     }
     private enum CodingKeys: String, CodingKey {
         case status
@@ -265,7 +270,9 @@ struct StoryCreateResponse: Codable {
         case model
         case storysource = "story_source"
         case intentDecisionSource = "intent_decision_source"
-//        case response
+        
+        case decisionReason = "decision_reason"
+        case usegutenbergTool = "useGutenbergTool"
     }
 }
 
@@ -273,6 +280,7 @@ struct Conversation: Decodable, Identifiable, Hashable {
     let id: Int
     let user_id: Int
     let title: String?
+    let story_source: String?
     let created_at: String
     let updated_at: String
     let message_count: Int

@@ -43,11 +43,30 @@ struct InteractiveAvatarDemoApp: App {
                     .onReceive(NotificationCenter.default.publisher(for: .userDidSignIn)) { _ in
                         session.isAuthenticated = true
                     }
-            case .avatar(preview: let preview):
-                InteractiveAvatarView(preview: preview)
+            case .avatar(conversationId: let id):
+                let avatarModel = avatarModel()
+                InteractiveAvatarView(preview: avatarModel, conservationId: id)
+                    .environmentObject(router)
+            case .conversationDetailView(let conversation):
+                ConversationDetailView(conversation: conversation)
                     .environmentObject(router)
             }
         }
+    }
+    
+    func avatarModel() -> InteractiveAvatarPreview {
+        InteractiveAvatarPreview(
+            quality: "high",
+            avatarId: "Santa_Fireplace_Front_public",
+            previewImg: "https://files2.heygen.ai/avatar/v3/3b4e464bf15f4194b082be0e631354c6_46860/preview_target.webp",
+            needRemoveBackground: false,
+            knowledgeBaseId: "",
+            shareCode: "",
+            username: "",
+            voiceId: "83f8d11946b24588857a491e1841c667",
+            source: "app",
+            avatarName: "Santa"
+        )
     }
 }
 
@@ -78,8 +97,9 @@ class Router: ObservableObject {
 
 extension Router {
     enum Destination: Hashable {
-        case avatar(preview: InteractiveAvatarPreview)
+        case avatar(conversationId: Int?)
         case signIn
+        case conversationDetailView(Conversation)
     }
 }
 
