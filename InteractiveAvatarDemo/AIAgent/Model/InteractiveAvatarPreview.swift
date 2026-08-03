@@ -38,12 +38,28 @@ struct InteractiveAvatarPreview: Codable, Hashable, Identifiable {
 
 extension InteractiveAvatarPreview {
     func streamingSessionParam() -> Streaming.SessionParam {
-        return  Streaming.SessionParam(avatarName: avatarId,
-                                       shareCode: shareCode,
-                                       knowledgeBaseId: knowledgeBaseId,
-                                       voice: Streaming.SessionParam.Voice(voiceId: voiceId),
-                                       source: source ?? "share")
+        Streaming.SessionParam(
+            avatarId: avatarId,
+            avatarPersona: Streaming.SessionParam.AvatarPersona(
+                contextId: ApiConfig.contextId,
+                voiceId: voiceId
+            )
+        )
     }
+
+    /// The single Santa preview every entry point uses.
+    static let santa = InteractiveAvatarPreview(
+        quality: "high",
+        avatarId: "1c690fe7-23e0-49f9-bfba-14344450285b",
+        previewImg: "https://files2.heygen.ai/avatar/v3/3b4e464bf15f4194b082be0e631354c6_46860/preview_target.webp",
+        needRemoveBackground: false,
+        knowledgeBaseId: "",
+        shareCode: "",
+        username: "",
+        voiceId: nil,
+        source: "app",
+        avatarName: "Santa"
+    )
 }
 
 

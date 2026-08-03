@@ -9,36 +9,35 @@ import Foundation
 import Alamofire
 
 struct Streaming {
+    /// Result of `POST /v1/sessions/token`. The token authenticates the
+    /// subsequent `sessions/start` call and nothing else.
+    struct SessionToken: Codable {
+        let sessionId: String
+        let sessionToken: String
+    }
+
+    /// Result of `POST /v1/sessions/start` — the LiveKit room to join.
     struct Session: Codable {
         let sessionId: String
-        let sdp: String?
-        let accessToken: String
-        let url: String
-        let isPaid: Bool
-        let sessionDurationLimit: Int
-        let realtimeEndpoint: String
+        let livekitUrl: String
+        let livekitClientToken: String
+        let livekitAgentToken: String?
+        let maxSessionDuration: Int?
+        let wsUrl: String?
     }
-    
+
     struct SessionParam: RequestParamsProtocol {
-        struct Voice: RequestParamsProtocol {
+        struct AvatarPersona: RequestParamsProtocol {
+            let contextId: String
             var voiceId: String?
+            var language: String = "en"
         }
-        
-        let avatarName: String
-        let shareCode: String?
-        let knowledgeBaseId: String
-        var voice: Voice?
-        var version: String = "v2"
-        var waitList: Bool = false
-        var videoEncoding: String = "H264"
-        var quality: String = "high"
-        var source: String = "share"
-        var language: String = "en"
-        var iaIsLivekitTransport: Bool = true
-    }
-    
-    struct StreamingToken: Codable {
-        let token: String
+
+        let avatarId: String
+        var avatarPersona: AvatarPersona
+        var mode: String = "FULL"
+        var isSandbox: Bool = false
+        var interactivityType: String = "CONVERSATIONAL"
     }
 }
 
@@ -92,50 +91,43 @@ struct GenerateApiResponse: Codable {
 
 
 extension Streaming {
-    
-    static func new(param: SessionParam) -> ApiRequest<ApiDataResponse<Session>> {
+
+    static func createSessionToken(param: SessionParam) -> ApiRequest<ApiDataResponse<SessionToken>> {
         ApiRequest(
-            endpoint: "/v1/realtime.new",
+            endpoint: "/v1/sessions/token",
             method: .post,
-            parameters: param.asDictionary()
+            parameters: param.asDictionary(),
+            auth: .apiKey
         )
     }
-    
-    static func createToken(sessionId: String) -> ApiRequest<ApiGenericDataResponse<StreamingToken>> {
+
+    /// Starts the session the token was minted for. Takes no body — the
+    /// avatar, persona and mode are all baked into the token.
+    static func start(sessionToken: String) -> ApiRequest<ApiDataResponse<Session>> {
         ApiRequest(
-            endpoint: "/v1/streaming.create_token",
+            endpoint: "/v1/sessions/start",
             method: .post,
-            parameters: ["session_id": sessionId, "paid": true]
+            auth: .bearer(sessionToken)
         )
     }
-    
-    static func start(sessionId: String) -> ApiRequest<ApiResponse> {
-        ApiRequest(
-            endpoint: "/v1/realtime.start",
-            method: .post,
-            parameters: ["session_id": sessionId]
-        )
-    }
-    
-    
-    
+
     static func stop(sessionId: String) -> ApiRequest<ApiResponse> {
         ApiRequest(
-            endpoint: "/v1/realtime.stop",
+            endpoint: "/v1/sessions/stop",
             method: .post,
-            parameters: ["session_id": sessionId]
+            parameters: ["session_id": sessionId, "reason": "USER_CLOSED"],
+            auth: .apiKey
         )
     }
-    
-    static func task(sessionId: String, accessToken: String, text: String, isRepeat: Bool) -> ApiRequest<ApiResponse> {
+
+    static func keepAlive(sessionId: String) -> ApiRequest<ApiResponse> {
         ApiRequest(
-            endpoint: "/v1/streaming.task",
+            endpoint: "/v1/sessions/keep-alive",
             method: .post,
-            parameters: ["session_id": sessionId, "text": text, "task_type": "repeat"]
+            parameters: ["session_id": sessionId],
+            auth: .apiKey
         )
     }
-    
-    
 }
 
 

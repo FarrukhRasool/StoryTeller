@@ -99,18 +99,7 @@ struct ConversationListView: View {
     }
     
     func avatarModel() -> InteractiveAvatarPreview {
-        return InteractiveAvatarPreview(
-            quality: "high",
-            avatarId: "Santa_Fireplace_Front_public",
-            previewImg: "https://files2.heygen.ai/avatar/v3/3b4e464bf15f4194b082be0e631354c6_46860/preview_target.webp",
-            needRemoveBackground: false,
-            knowledgeBaseId: "",
-            shareCode: "",
-            username: "",
-            voiceId: "83f8d11946b24588857a491e1841c667",
-            source: "app",
-            avatarName: "Santa"
-        )
+        .santa
     }
 }
 

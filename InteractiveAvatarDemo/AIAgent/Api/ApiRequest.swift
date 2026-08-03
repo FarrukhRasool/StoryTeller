@@ -8,11 +8,20 @@
 import Foundation
 import Alamofire
 
+/// How a request authenticates. LiveAvatar takes the account API key for
+/// everything except `sessions/start`, which wants the short-lived session
+/// token minted by `sessions/token`.
+enum ApiAuth {
+    case apiKey
+    case bearer(String)
+}
+
 struct ApiRequest<ResponseType: Decodable> {
     var baseUrl: String = ApiConfig.baseUrl
     let endpoint: String
     let method: HTTPMethod
     var parameters: Parameters? = nil
+    var auth: ApiAuth = .apiKey
     var headers: HTTPHeaders = HTTPHeaders()
     var decoder: JSONDecoder = JSONDecoder.apiResponseDecoder
 }
@@ -38,12 +47,14 @@ extension ApiRequest {
     func request() async throws -> ResponseType {
         return try await withCheckedThrowingContinuation { continuation in
             var headers = self.headers
-            headers.add(name: "x-api-key", value: ApiConfig.apiKey)
-            
-            let token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NTEwNjA5MDIsImlzcyI6IkFQSUplMjZaamg4YUFYRCIsIm5iZiI6MTc1MDk3NDUwMiwic3ViIjoiY2xpZW50IiwidmlkZW8iOnsiY2FuUHVibGlzaCI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuVXBkYXRlT3duTWV0YWRhdGEiOmZhbHNlLCJyb29tIjoiNDZjNGU2OTEtNTJkNy0xMWYwLWFlMTEtNDJlYjBiYjQ1Y2RiIiwicm9vbUpvaW4iOnRydWV9fQ.Hhm32ZgCCsAU6nuBF1hAxzvHMfBy1ePbTaSZH-jD4gQ"
-            
-            headers.add(name: "Authorization", value: "Bearer \(token)")
-            
+            switch auth {
+            case .apiKey:
+                headers.add(name: "X-API-KEY", value: ApiConfig.apiKey)
+            case .bearer(let token):
+                headers.add(name: "Authorization", value: "Bearer \(token)")
+            }
+            headers.add(name: "Accept", value: "application/json")
+
             AF.request(requestUrl,
                        method: method,
                        parameters: parameters,

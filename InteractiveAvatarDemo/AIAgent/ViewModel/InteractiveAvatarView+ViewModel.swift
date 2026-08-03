@@ -30,15 +30,13 @@ extension InteractiveAvatarView {
        
         
         private var session: Streaming.Session?
-        private var accessToken: String?
+        private var keepAliveTask: Task<Void, Error>?
 
         var currentMessageId: UUID = UUID()
         var currentMessage: String = ""
-        
+
         private let avatarOpeningMessage: String = ""
 
-        let webSocketManager = WebSocketManager()
-        
         private let room: Room
         private var _connectTask: Task<Void, Error>?
         
@@ -77,12 +75,23 @@ extension InteractiveAvatarView {
             print("ViewModel deinit")
 
                room.remove(delegate: self)
-               webSocketManager.disconnect()
+               keepAliveTask?.cancel()
 
                try? AudioManager.shared.stopLocalRecording()
 
                _connectTask?.cancel()
                cancellables.removeAll()
+        }
+
+        enum SessionError: LocalizedError {
+            case missingSession(String?)
+
+            var errorDescription: String? {
+                switch self {
+                case .missingSession(let message):
+                    return message ?? "Could not start the avatar session."
+                }
+            }
         }
         
         
@@ -110,7 +119,12 @@ extension InteractiveAvatarView {
         }
         
         var interactiveAvatar: Participant? {
-            room.remoteParticipants.first?.value
+            // A LiveAvatar room has two remotes: a control agent that publishes
+            // only muted audio, and "heygen" which publishes the avatar's video.
+            // Dictionary order is not stable, so pick by what they publish
+            // rather than taking whichever happens to be first.
+            room.remoteParticipants.values.first { $0.mainVideoPublication != nil }
+                ?? room.remoteParticipants.values.first
         }
         
         var localParticipant: LocalParticipant {
@@ -125,24 +139,31 @@ extension InteractiveAvatarView {
             }
             Task {
                 do {
-                    let sessionResponse = try await Streaming.new(param: preview.streamingSessionParam()).request()
-                    await MainActor.run { session = sessionResponse.data }
-                    if let sessionId = sessionResponse.data?.sessionId {
-                        let _ = try await Streaming.start(sessionId: sessionId).request()
-                        let accessTokenResponse = try await Streaming.createToken(sessionId: sessionId).request()
-                        if let token = accessTokenResponse.data?.token, let url = ApiConfig.streamingWebSocketUrl(sessionId: sessionId, sessionToken: token) {
-                            accessToken = token
-                            webSocketManager.connect(sessionId: sessionId, sessionToken: token, url: url)
-                        }
-                        if let accessToken = sessionResponse.data?.accessToken, let url = sessionResponse.data?.url {
-                            try await connect(url: url,
-                                              token: accessToken)
-                            try await Task.sleep(nanoseconds: UInt64(4 * Double(NSEC_PER_SEC)))
-                            await MainActor.run {
-                                withAnimation {
-                                    isPreparingRoom = false
-                                }
-                            }
+                    // 1. Mint a session token for this avatar + persona.
+                    let tokenResponse = try await Streaming.createSessionToken(
+                        param: preview.streamingSessionParam()
+                    ).request()
+                    guard let sessionToken = tokenResponse.data else {
+                        throw SessionError.missingSession(tokenResponse.message ?? tokenResponse.msg)
+                    }
+
+                    // 2. Start it — this is the call that allocates the room.
+                    let sessionResponse = try await Streaming.start(
+                        sessionToken: sessionToken.sessionToken
+                    ).request()
+                    guard let session = sessionResponse.data else {
+                        throw SessionError.missingSession(sessionResponse.message ?? sessionResponse.msg)
+                    }
+                    await MainActor.run { self.session = session }
+
+                    // 3. Join the LiveKit room the avatar publishes into.
+                    try await connect(url: session.livekitUrl, token: session.livekitClientToken)
+                    startKeepAlive(sessionId: session.sessionId)
+
+                    try await Task.sleep(nanoseconds: UInt64(4 * Double(NSEC_PER_SEC)))
+                    await MainActor.run {
+                        withAnimation {
+                            isPreparingRoom = false
                         }
                     }
                 } catch {
@@ -158,29 +179,46 @@ extension InteractiveAvatarView {
 
         func stop() {
             Task {
+                stopKeepAlive()
                 do {
                     guard let sessionId = session?.sessionId else { return }
                     let _ = try await Streaming.stop(sessionId: sessionId).request()
-                    webSocketManager.disconnect()
                     try await room.localParticipant.setMicrophone(enabled: false)
                     await room.disconnect()
-                
+
                 } catch { }
                 await MainActor.run {
                     cancelConnect()
                     session = nil
-                    accessToken = nil
                     hasFinishedSession = true
                     chatMessages = []
                 }
             }
         }
+
+        /// LiveAvatar tears a session down at `max_session_duration` unless it
+        /// is pinged, so hold it open for as long as the view is on screen.
+        private func startKeepAlive(sessionId: String) {
+            keepAliveTask?.cancel()
+            keepAliveTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    try await Task.sleep(nanoseconds: UInt64(ApiConfig.keepAliveInterval * Double(NSEC_PER_SEC)))
+                    guard !Task.isCancelled, self != nil else { return }
+                    _ = try? await Streaming.keepAlive(sessionId: sessionId).request()
+                }
+            }
+        }
+
+        private func stopKeepAlive() {
+            keepAliveTask?.cancel()
+            keepAliveTask = nil
+        }
         
         
         func send(_ text: String, useAI: Bool = true) {
             Task {
-                guard let session, let accessToken else {
-                    print("Missing session or access token")
+                guard session != nil else {
+                    print("Missing session")
                     return
                 }
 
@@ -201,21 +239,14 @@ extension InteractiveAvatarView {
                 do {
                     let reply: StoryCreateResponse
                     reply = try await generateAIResponse(for: text)
-                    let resultOfStreaming = try await Streaming.task(
-                        sessionId: session.sessionId,
-                        accessToken: accessToken,
-                        text: reply.story,
-                        isRepeat: true
-                    ).request()
-                   
-                    if resultOfStreaming.code == 100 {
-                        await MainActor.run {
-                            withAnimation {
-                                self.appendToCurrentMessage(reply, isUserMessage: false)
-                            }
+                    try await speak(reply.story)
+
+                    await MainActor.run {
+                        withAnimation {
+                            self.appendToCurrentMessage(reply, isUserMessage: false)
                         }
                     }
-                    
+
                 } catch {
                     print("❌ Failed during send flow: \(error.localizedDescription)")
                     await MainActor.run {
@@ -267,6 +298,42 @@ extension InteractiveAvatarView {
         }
         
         
+        /// Makes the avatar speak `text` verbatim — the replacement for the
+        /// retired `streaming.task` / `task_type: "repeat"` call. Commands go
+        /// out over the LiveKit data channel on the agent-control topic.
+        private func speak(_ text: String) async throws {
+            guard let session else { throw SessionError.missingSession(nil) }
+
+            let payload: [String: Any] = [
+                "event_id": UUID().uuidString,
+                "event_type": "avatar.speak_text",
+                "session_id": session.sessionId,
+                "text": text
+            ]
+            let data = try JSONSerialization.data(withJSONObject: payload)
+            try await room.localParticipant.publish(
+                data: data,
+                options: DataPublishOptions(topic: ApiConfig.agentControlTopic, reliable: true)
+            )
+        }
+
+        /// Cuts the avatar off mid-sentence.
+        func interrupt() {
+            guard let session else { return }
+            Task {
+                let payload: [String: Any] = [
+                    "event_id": UUID().uuidString,
+                    "event_type": "avatar.interrupt",
+                    "session_id": session.sessionId
+                ]
+                guard let data = try? JSONSerialization.data(withJSONObject: payload) else { return }
+                try? await room.localParticipant.publish(
+                    data: data,
+                    options: DataPublishOptions(topic: ApiConfig.agentControlTopic, reliable: true)
+                )
+            }
+        }
+
         private func connect(url: String, token: String) async throws {
             let connectTask = Task.detached { [weak self] in
                 guard let self else { return }
