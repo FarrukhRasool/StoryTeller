@@ -8,6 +8,44 @@
 import Foundation
 import Alamofire
 
+/// A failed API call, carrying whatever the server said about why.
+struct ApiError: LocalizedError {
+    let statusCode: Int?
+    let apiCode: Int?
+    let message: String?
+    let underlying: Error
+
+    init(statusCode: Int?, body: Data?, underlying: Error) {
+        self.statusCode = statusCode
+        self.underlying = underlying
+
+        let json = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        apiCode = json?["code"] as? Int
+        // Validation failures put the detail in `data`, everything else in `message`.
+        if let detail = json?["data"] as? [[String: Any]] {
+            message = detail.compactMap { $0["message"] as? String }.joined(separator: ", ")
+        } else {
+            message = json?["message"] as? String
+        }
+    }
+
+    /// `true` when the account simply needs topping up, which is worth telling
+    /// the user apart from a genuine fault.
+    var isOutOfCredits: Bool {
+        apiCode == 4033
+    }
+
+    var errorDescription: String? {
+        if let message, !message.isEmpty {
+            return message
+        }
+        if let statusCode {
+            return "Request failed with status \(statusCode)."
+        }
+        return underlying.localizedDescription
+    }
+}
+
 /// How a request authenticates. LiveAvatar takes the account API key for
 /// everything except `sessions/start`, which wants the short-lived session
 /// token minted by `sessions/token`.
@@ -69,11 +107,19 @@ extension ApiRequest {
                         let decodedResponse = try decoder.decode(ResponseType.self, from: data)
                         continuation.resume(returning: decodedResponse)
                     case .failure(let error):
-                        print(error)
-                        continuation.resume(throwing: error)
+                        // Alamofire's validation error only carries the status
+                        // code; the reason is in the body ("No credits
+                        // available for start session"), so surface that.
+                        let apiError = ApiError(
+                            statusCode: response.response?.statusCode,
+                            body: response.data,
+                            underlying: error
+                        )
+                        print("❌ \(method.rawValue) \(endpoint) — \(apiError.localizedDescription)")
+                        continuation.resume(throwing: apiError)
                     }
                 } catch {
-                    print(error)
+                    print("❌ \(method.rawValue) \(endpoint) — decoding failed: \(error)")
                     continuation.resume(throwing: error)
                 }
             }

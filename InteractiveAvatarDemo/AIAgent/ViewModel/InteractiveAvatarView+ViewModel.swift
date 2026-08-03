@@ -250,7 +250,11 @@ extension InteractiveAvatarView {
                 } catch {
                     print("❌ Failed during send flow: \(error.localizedDescription)")
                     await MainActor.run {
-                            toastMessage = "You have reached your free limit please upgrade your plan."
+                            if let apiError = error as? ApiError, apiError.isOutOfCredits {
+                                toastMessage = "You have reached your free limit please upgrade your plan."
+                            } else {
+                                toastMessage = error.localizedDescription
+                            }
                             showToast = true
                             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                 withAnimation {
