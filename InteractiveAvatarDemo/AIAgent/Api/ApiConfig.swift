@@ -14,7 +14,9 @@ struct ApiConfig {
     /// Context the avatar runs with. Stories are pushed verbatim via
     /// `avatar.speak_text`, so this only shapes the opening line and any
     /// off-script replies.
-    static let contextId: String = "1d8759d4-8486-43ed-8c72-70c5087af527"
+    /// Contexts are per-account, so this must be re-created if the API key
+    /// changes — a stale ID fails token creation with "Context not found".
+    static let contextId: String = "cd8febd2-eac0-4f0e-85b6-1bac5bf1c184"
 
     /// LiveKit data-channel topics used by LiveAvatar FULL mode.
     /// Commands go out on `agentControl`, events come back on `agentResponse`.
