@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎅 StoryTeller
+# 🎅 Bedtime Santa
 
 ### Bedtime stories, told to your child by a living, breathing Santa Claus.
 
