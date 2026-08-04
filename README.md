@@ -24,12 +24,6 @@ An iOS app that pairs an AI story engine with a real-time streaming avatar, so c
 
 <br>
 
-## 📽️ See it running
-
-**[▶ Watch the demo (Pics/Demo.mov)](Pics/Demo.mov)** — a full session end to end: sign in, pick a story, and Santa starts talking.
-
-<br>
-
 ## ✨ What it does
 
 Most kids' story apps hand you a wall of text and a *Read Aloud* button. StoryTeller replaces that with a face.
@@ -265,7 +259,7 @@ Dependencies resolve through Swift Package Manager on first build. Sign up insid
 
 <br>
 
-## ⚙️ Configuration
+## Configuration
 
 Everything lives in `AIAgent/Api/ApiConfig.swift`:
 
@@ -282,7 +276,7 @@ The avatar itself is defined in `InteractiveAvatarPreview.santa` — currently *
 
 <br>
 
-## 💳 Credits & sessions
+## Credits & sessions
 
 LiveAvatar bills by the minute of live session time, and only once a session actually starts.
 
@@ -305,7 +299,7 @@ curl -H "X-API-KEY: <key>" "https://api.liveavatar.com/v1/users/credits"
 
 <br>
 
-## 🩺 Troubleshooting
+## Troubleshooting
 
 <details>
 <summary><b>404 on every <code>/v1/streaming.*</code> call</b></summary>
