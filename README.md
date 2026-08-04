@@ -62,7 +62,7 @@ And because the avatar is a live conversational session rather than a video file
 
 <br>
 
-## 🏗️ How it works
+##  How it works
 
 Three moving parts. The iOS app is the only one in this repository.
 
@@ -163,7 +163,7 @@ Transcriptions arrive twice — streamed word-by-word as `.chunk` events for a l
 
 <br>
 
-## 📂 Project structure
+## Project structure
 
 ```
 InteractiveAvatarDemo/
@@ -204,7 +204,7 @@ InteractiveAvatarDemo/
 
 <br>
 
-## 🚀 Getting started
+## Getting started
 
 ### You'll need
 
@@ -360,7 +360,7 @@ room.remoteParticipants.values.first { $0.mainVideoPublication != nil }
 
 <br>
 
-## 🧰 Built with
+## Built with
 
 | | |
 | :-- | :-- |
